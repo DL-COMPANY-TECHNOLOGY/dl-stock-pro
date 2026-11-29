@@ -3099,8 +3099,10 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
         // ==========================================
         const GUIDES = {
             login: [
+                // Quien llega de un anuncio es nuevo: la guía empieza en "Crear cuenta"
+                { targets: [{ sel: '#tabRegister' }], title: '¿Eres nuevo? Crea tu cuenta', text: '**Regístrate gratis** con tu correo y una contraseña de **6 caracteres o más**. Sin tarjeta.', skipIf: () => !VIS_ADS },
                 { targets: [{ sel: '#tabLogin' }], title: 'Iniciar sesión', text: 'Si ya tienes cuenta, entra con tu **correo** y **contraseña**.' },
-                { targets: [{ sel: '#tabRegister' }], title: 'Crear cuenta', text: '¿Eres nuevo? **Regístrate gratis** con tu correo y una contraseña de **6 caracteres o más**.' },
+                { targets: [{ sel: '#tabRegister' }], title: 'Crear cuenta', text: '¿Eres nuevo? **Regístrate gratis** con tu correo y una contraseña de **6 caracteres o más**.', skipIf: () => VIS_ADS },
                 { targets: [{ sel: '#authForgotBtn' }], title: '¿Olvidaste tu contraseña?', text: 'Toca aquí y **te llega un correo** para crear una nueva.' }
             ],
             inicio: [

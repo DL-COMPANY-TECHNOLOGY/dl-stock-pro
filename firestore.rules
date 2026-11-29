@@ -87,6 +87,20 @@ service cloud.firestore {
              .hasOnly(['plan', 'planDays', 'planStartedAt', 'redeemedCode']);
     }
 
+    // Contador de visitas (mismo esquema en todas las apps de DL COMPANY):
+    // cualquiera puede sumar +1 a un contador del día; solo el administrador lo lee.
+    function statOk(k) {
+      let d = request.resource.data;
+      let old = resource == null ? {} : resource.data;
+      return !(k in d) || (d[k] is int && d[k] >= 0 && d[k] <= old.get(k, 0) + 1);
+    }
+    match /stats/{day} {
+      allow create, update: if day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['visitas', 'anuncio', 'demo', 'verCrear', 'intento', 'cuenta', 'activos'])
+        && statOk('visitas') && statOk('anuncio') && statOk('demo') && statOk('verCrear')
+        && statOk('intento') && statOk('cuenta') && statOk('activos');
+    }
+
     // El administrador puede ver y modificar todo
     match /{document=**} {
       allow read, write: if isAdmin();

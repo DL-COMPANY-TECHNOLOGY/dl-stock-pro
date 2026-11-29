@@ -1229,10 +1229,10 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
             <div class="modal-body">
                 <div style="background: rgba(16, 185, 129, 0.1); border: 1.5px dashed var(--btn-reg-bg); border-radius: 16px; padding: 12px; margin-bottom: 8px;">
                     <span style="font-size: 11px; font-weight: 800; color: #10b981; display: block; margin-bottom: 4px;">
-                        <i class="fa-solid fa-key"></i> Ingresar Código de Activación
+                        🎟️ ¿Ya pagaste? Activar membresía
                     </span>
                     <div style="display: flex; gap: 6px;">
-                        <input type="text" id="inputRedeemCode" placeholder="Ej: DLPRO-30D-XXXX" class="input-text" style="font-size: 12px; font-weight: 800; text-transform: uppercase;">
+                        <input type="text" id="inputRedeemCode" placeholder="XXXXX-XXXXXX" class="input-text" style="font-size: 12px; font-weight: 800; text-transform: uppercase;">
                         <button type="button" onclick="redeemActivationCode()" class="btn-green-action" style="padding: 0 14px; font-size: 12px;">Activar</button>
                     </div>
                     <p style="font-size: 10px; color: var(--text-low); margin-top: 6px; line-height: 1.4;">
@@ -1257,6 +1257,10 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
                         <b>🎉 Descuento de lanzamiento</b>
                         <small>DL STOCK PRO es nueva: todos los planes de pago tienen <b>50% de descuento</b>.</small>
                     </div>
+                </div>
+                <div style="background: rgba(16,185,129,.09); border: 1px solid rgba(16,185,129,.35); border-radius: 14px; padding: 10px 12px; margin: 8px 0; font-size: 11.5px; line-height: 1.45; color: var(--text-mid);">
+                    <b style="font-size: 12.5px; display: block; margin-bottom: 2px;">💳 ¿Cómo pagas desde Colombia?</b>
+                    Por <b>Nequi</b> o <b>llave Bre-B</b> (desde cualquier banco). Toca el plan que quieres, nos escribes por WhatsApp, te enviamos los datos de pago y apenas nos mandas el comprobante te enviamos tu <b>código de activación</b> para escribirlo arriba en <b>Activar membresía</b>.
                 </div>
 
                 <div id="planCardGratis" class="plan-box" style="background: var(--bg-input); border: 1.5px solid var(--border-subtle); border-radius: 18px; padding: 14px;">
@@ -1358,6 +1362,9 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
                     <button type="button" id="tabAdminUsers" onclick="switchAdminSubTab('users')" class="auth-tab-btn" style="font-size: 12px;">
                         <i class="fa-solid fa-users"></i> Ver Usuarios (<span id="adminUsersCount">0</span>)
                     </button>
+                    <button type="button" id="tabAdminVisits" onclick="switchAdminSubTab('visits')" class="auth-tab-btn" style="font-size: 12px;">
+                        📈 Visitas
+                    </button>
                 </div>
 
                 <!-- SECCIÓN 1: GENERADOR DE CÓDIGOS -->
@@ -1383,7 +1390,7 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
                     </div>
 
                     <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-bottom: 12px;">
-                        <div>
+                        <div style="display:none">
                             <label style="font-size: 10px; font-weight: 800; color: var(--text-low); text-transform: uppercase; display: block; margin-bottom: 3px;">Prefijo del Código:</label>
                             <input type="text" id="adminGenPrefix" value="DLPRO" class="input-text" style="font-weight: 800; text-transform: uppercase;">
                         </div>
@@ -1405,6 +1412,9 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
                         <div id="adminCodesList" style="max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 4px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 14px;"></div>
                     </div>
                 </div>
+
+                <!-- SECCIÓN 3: VISITAS (mismo esquema en todas las apps de DL COMPANY) -->
+                <div id="adminSectionVisits" class="hidden" style="margin-top: 8px;"></div>
 
                 <!-- SECCIÓN 2: LISTA DE USUARIOS -->
                 <div id="adminSectionUsers" class="hidden">
@@ -3799,28 +3809,48 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
         }
 
         function switchAdminSubTab(tab) {
-            const btnCodes = document.getElementById('tabAdminCodes');
-            const btnUsers = document.getElementById('tabAdminUsers');
-            const secCodes = document.getElementById('adminSectionCodes');
-            const secUsers = document.getElementById('adminSectionUsers');
+            const map = { codes: ['tabAdminCodes', 'adminSectionCodes'], users: ['tabAdminUsers', 'adminSectionUsers'], visits: ['tabAdminVisits', 'adminSectionVisits'] };
+            Object.entries(map).forEach(([k, [b, sec]]) => {
+                document.getElementById(b).classList.toggle('active', k === tab);
+                document.getElementById(sec).classList.toggle('hidden', k !== tab);
+            });
+            if (tab === 'users') renderAdminUsersList();
+            if (tab === 'visits') renderAdminVisits();
+        }
 
-            if (tab === 'codes') {
-                btnCodes.classList.add('active');
-                btnUsers.classList.remove('active');
-                secCodes.classList.remove('hidden');
-                secUsers.classList.add('hidden');
-            } else {
-                btnUsers.classList.add('active');
-                btnCodes.classList.remove('active');
-                secUsers.classList.remove('hidden');
-                secCodes.classList.add('hidden');
-                renderAdminUsersList();
+        async function renderAdminVisits() {
+            const box = document.getElementById('adminSectionVisits');
+            if (!firebaseReady()) { box.innerHTML = '<p style="color: var(--text-low); font-size: 11px; text-align: center;">Sin conexión con la nube.</p>'; return; }
+            box.innerHTML = '<p style="color: var(--text-low); font-size: 11px; text-align: center;">Cargando visitas…</p>';
+            const days = [];
+            for (let i = 13; i >= 0; i--) days.push(new Date(Date.now() - 5 * 3600e3 - i * 86400000).toISOString().slice(0, 10));
+            let by = {};
+            try {
+                const snap = await db.collection('stats').where(firebase.firestore.FieldPath.documentId(), '>=', days[0]).get();
+                snap.forEach(d => { by[d.id] = d.data(); });
+            } catch (e) {
+                box.innerHTML = `<p style="color: #ef4444; font-size: 11px; text-align: center;">No se pudieron cargar las visitas. Publica las reglas nuevas de Firestore (${esc(e.code || e.message)}).</p>`;
+                return;
             }
+            const tot = {}; VIS_KEYS.forEach(k => tot[k] = 0);
+            days.forEach(d => VIS_KEYS.forEach(k => { tot[k] += Number((by[d] || {})[k]) || 0; }));
+            const pct = (a, b) => b ? Math.round(a * 100 / b) + '%' : '—';
+            const tile = (n, t, sub) => `<div style="background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 8px 4px; text-align: center;"><b style="display:block; font-size: 18px;">${n}</b><span style="display:block; font-size: 10.5px; font-weight: 800; line-height: 1.2;">${t}</span><small style="color: var(--text-low); font-size: 9.5px;">${sub}</small></div>`;
+            const fd = d => new Date(d + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' });
+            const rows = days.slice().reverse().filter(d => by[d]).map(d => { const n = k => Number(by[d][k]) || 0;
+                return `<tr style="border-top: 1px solid var(--border-subtle);"><td style="padding: 5px 4px;">${fd(d)}</td><td>${n('visitas')}</td><td>${n('anuncio')}</td><td>${n('verCrear')}</td><td>${n('intento')}</td><td><b>${n('cuenta')}</b></td><td>${n('activos')}</td></tr>`; }).join('');
+            box.innerHTML = `<p style="font-size: 10.5px; color: var(--text-low); margin: 0 0 8px;">Últimos 14 días. Tus propias visitas como administrador no se cuentan.</p>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px;">
+                    ${tile(tot.visitas, 'Abrieron la app', tot.anuncio + ' desde anuncios')}${tile(tot.verCrear, 'Vieron "Crear cuenta"', pct(tot.verCrear, tot.visitas) + ' de las visitas')}${tile(tot.intento, 'Tocaron "Crear cuenta"', pct(tot.intento, tot.visitas) + ' de las visitas')}
+                    ${tile(tot.cuenta, 'Cuentas creadas', pct(tot.cuenta, tot.visitas) + ' de las visitas')}${tile(tot.activos, 'Usuarios activos', 'suma de días')}${tile(pct(tot.cuenta, tot.intento), 'Registro exitoso', 'de quienes lo intentaron')}
+                </div>
+                ${rows ? `<div style="overflow-x: auto;"><table style="width: 100%; border-collapse: collapse; font-size: 11px; text-align: center;"><thead><tr style="color: var(--text-low); font-size: 9.5px;"><th style="text-align: left;">Día</th><th>Visitas</th><th>Anuncio</th><th>Vieron</th><th>Tocaron</th><th>Cuentas</th><th>Activos</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p style="color: var(--text-low); font-size: 11px; text-align: center;">Aún no hay visitas registradas. Empiezan a contarse desde hoy.</p>'}`;
+            box.querySelectorAll('td:first-child').forEach(td => td.style.textAlign = 'left');
         }
 
         // Parte aleatoria segura, sin letras confusas (O/0, I/1)
         function randomCodePart(length = 8) {
-            const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
             const arr = new Uint32Array(length);
             window.crypto.getRandomValues(arr);
             return Array.from(arr, x => alphabet[x % alphabet.length]).join('');
@@ -3848,7 +3878,7 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
             const batch = db.batch();
             const created = [];
             for (let i = 0; i < qty; i++) {
-                const codeStr = `${prefix}-${days}D-${randomCodePart(8)}`;
+                const codeStr = `${randomCodePart(5)}-${randomCodePart(6)}`;
                 created.push(codeStr);
                 batch.set(db.collection('codes').doc(codeStr), {
                     code: codeStr,
@@ -3915,7 +3945,8 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
         }
 
         function copyWhatsAppCodeMsg(code, plan, days) {
-            const msg = `¡Hola! Aquí tienes tu código de activación para *DL STOCK PRO*:\n\n🔑 *Código:* ${code}\n📦 *Plan:* ${plan.toUpperCase()}\n⏳ *Vigencia:* ${days} días\n\nIngresa a la app, toca la corona 👑 y escribe el código para activar tu plan.`;
+            const dur = days >= 420 ? '14 meses (anual)' : days % 30 === 0 ? (days / 30) + (days === 30 ? ' mes' : ' meses') : days + ' días';
+            const msg = `¡Listo! ✅ Recibí tu pago, muchas gracias 🙌\n\nTu plan *${String(plan).toUpperCase()}* de *DL STOCK PRO* ya está listo 🎉 Este es tu código de activación:\n\n*${code}*\n\n👉 Abre la app, toca la corona 👑 y escribe el código en *Activar membresía*. Tu plan queda activo por ${dur}.\n\nSi no ves el cambio, cierra y vuelve a abrir la app.\n\nGracias por confiar en nosotros 💚\n*DL COMPANY -TECHNOLOGY-*`;
             navigator.clipboard.writeText(msg).then(() => {
                 uiAlert("📋 Mensaje para WhatsApp copiado al portapapeles.");
             }).catch(() => {
@@ -4075,7 +4106,8 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
             if (!firebaseReady() || !currentUser || !currentUser.uid || !auth.currentUser) {
                 return { success: false, message: "⚠️ Debes iniciar sesión y tener internet para activar un código." };
             }
-            const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+            let code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+            if (/^[A-Z0-9]{11}$/.test(code)) code = code.slice(0, 5) + '-' + code.slice(5);
             if (!code) return { success: false, message: "Por favor ingresa el código de activación." };
 
             const codeRef = db.collection('codes').doc(code);
@@ -4115,7 +4147,7 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
                 uiAlert("Debes iniciar sesión para activar un código.");
                 return;
             }
-            const entered = await uiPrompt(`Activar Plan ${planType.toUpperCase()}\nIngresa tu código de activación:`, '', { placeholder: 'Ej: DL-30D-ABCD1234', okText: 'Activar' });
+            const entered = await uiPrompt(`Activar Plan ${planType.toUpperCase()}\nIngresa tu código de activación:`, '', { placeholder: 'XXXXX-XXXXXX', okText: 'Activar' });
             if (!entered) return;
             const res = await redeemCode(entered, planType);
             uiAlert(res.message);
@@ -4404,6 +4436,27 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
             console.log("Firebase local fallback:", e);
         }
 
+        // ==========================================
+        // CONTADOR DE VISITAS (mismo esquema en todas las apps de DL COMPANY)
+        // stats/AAAA-MM-DD: visitas, anuncio, verCrear, intento, cuenta, activos
+        // ==========================================
+        const VIS_ADS = /[?&](utm_source|registro|signup|fbclid)/i.test(location.search);
+        const VIS_KEYS = ['visitas', 'anuncio', 'demo', 'verCrear', 'intento', 'cuenta', 'activos'];
+        function visDia() { return new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10); }
+        function visita(ev, porDia) {
+            try {
+                if (!VIS_KEYS.includes(ev) || localStorage.getItem('dl_notrack') === '1' || !db) return;
+                const k = 'dlv_' + ev + (porDia ? '_' + visDia() : ''), S = porDia ? localStorage : sessionStorage;
+                if (S.getItem(k)) return; S.setItem(k, '1');
+                db.collection('stats').doc(visDia()).set({ [ev]: firebase.firestore.FieldValue.increment(1) }, { merge: true }).catch(() => {});
+            } catch (e) {}
+        }
+        visita('visitas');
+        if (VIS_ADS) {
+            visita('anuncio');
+            setTimeout(() => { try { if (!auth || !auth.currentUser) switchAuthTab('register'); } catch (e) {} }, 1200);
+        }
+
         let rememberedUser = null;
         try {
             rememberedUser = JSON.parse(localStorage.getItem('canasto_remembered_credentials'));
@@ -4467,6 +4520,7 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
 
         function switchAuthTab(tab) {
             activeAuthTab = tab;
+            if (tab === 'register') visita('verCrear');
             const tabLog = document.getElementById('tabLogin');
             const tabReg = document.getElementById('tabRegister');
             const btnSubmit = document.getElementById('btnAuthSubmit');
@@ -4594,6 +4648,7 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
         async function loadProfile(fbUser) {
             if (isCajeroEmail(fbUser.email)) return loadCajeroProfile(fbUser);
             const isAdmin = fbUser.uid === ADMIN_UID;
+            if (isAdmin) { try { localStorage.setItem('dl_notrack', '1'); } catch (e) {} } else visita('activos', true);
             const email = fbUser.email || '';
             const ref = db.collection('users').doc(fbUser.uid);
 
@@ -4734,6 +4789,7 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
                 return;
             }
 
+            if (activeAuthTab === 'register') visita('intento');
             authFlowInProgress = true;
             setAuthBusy(true);
             try {
@@ -4745,6 +4801,7 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
                 const isRegister = activeAuthTab === 'register';
                 if (isRegister) {
                     cred = await auth.createUserWithEmailAndPassword(email, pass);
+                    visita('cuenta');
                 } else {
                     try {
                         cred = await auth.signInWithEmailAndPassword(email, pass);
@@ -4773,7 +4830,7 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
 
                 // Si eligió un plan de pago, se pide el código
                 if (['pro', 'premium', 'empresarial'].includes(selectedPlan) && !isAdminUser() && currentUser.plan !== selectedPlan) {
-                    const code = await uiPrompt(`Activar Plan ${selectedPlan.toUpperCase()}\nIngresa tu código de activación. Si aún no lo tienes, toca Cancelar y seguirás con tu plan actual (puedes pedirlo por WhatsApp).`, '', { placeholder: 'Ej: DL-30D-ABCD1234', okText: 'Activar' });
+                    const code = await uiPrompt(`Activar Plan ${selectedPlan.toUpperCase()}\nIngresa tu código de activación. Si aún no lo tienes, toca Cancelar y seguirás con tu plan actual (puedes pedirlo por WhatsApp).`, '', { placeholder: 'XXXXX-XXXXXX', okText: 'Activar' });
                     if (code) {
                         const res = await redeemCode(code, selectedPlan);
                         uiAlert(res.message);

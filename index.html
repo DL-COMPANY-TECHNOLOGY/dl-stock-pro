@@ -3451,8 +3451,16 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
             guideVoicePending = false;
             try { if (guideVoiceSupported()) speechSynthesis.cancel(); } catch (e) {}
         }
+        // Sin voz (apagada, sin permiso del celular o sin voces): la guía igual avanza sola, al ritmo de lectura
+        function guideTimerNext(step) {
+            clearTimeout(guideAutoTimer);
+            const token = ++guideSpeakToken;
+            const words = guideSpeechText(step).split(' ').length;
+            setTimeout(() => guideAutoNext(token), Math.max(4000, words * 280 + 1500));
+        }
         function guideSpeak(step) {
-            if (!guideVoiceSupported() || !guideVoiceOn() || !step) return;
+            if (!step) return;
+            if (!guideVoiceSupported() || !guideVoiceOn()) { guideTimerNext(step); return; }
             try {
                 speechSynthesis.cancel();
                 clearTimeout(guideAutoTimer);
@@ -3470,11 +3478,12 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
                 u.pitch = 1;
                 // Sin un toque previo el celular no deja hablar: se lee al primer toque
                 u.onerror = e => {
-                    if (e.error === 'not-allowed') { guideVoicePending = true; if (token === guideSpeakToken) guideSpeakToken++; }
+                    if (e.error === 'not-allowed') guideVoicePending = true;
+                    if (token === guideSpeakToken) guideTimerNext(step);
                 };
                 guideVoicePending = false;
                 speechSynthesis.speak(u);
-                if (navigator.userActivation && !navigator.userActivation.hasBeenActive) { guideVoicePending = true; guideSpeakToken++; }
+                if (navigator.userActivation && !navigator.userActivation.hasBeenActive) { guideVoicePending = true; guideTimerNext(step); }
             } catch (e) {}
         }
         function guideVoiceBtnUpdate() {
@@ -3491,7 +3500,7 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
             try { localStorage.setItem('guia_voz', on ? 'on' : 'off'); } catch (e) {}
             guideVoiceBtnUpdate();
             if (on && guide) guideSpeak(guide.steps[guide.i]);
-            else guideSilence();
+            else { guideSilence(); if (guide) guideTimerNext(guide.steps[guide.i]); }
         }
         document.addEventListener('pointerdown', e => {
             if (!guide || !guideVoicePending) return;

@@ -11,6 +11,11 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == 'bGreSTxcOabW1D6TvemeZPoVfLl1';
     }
 
+    // Bot de pagos con tarjeta (Dodo): solo puede dejar el plan en PREMIUM
+    function isPayBot() {
+      return signedIn() && request.auth.uid == 'yEFxTxWgbkZvHPR5e5AJjp0Dnal1';
+    }
+
     function isOwner(uid) {
       return signedIn() && request.auth.uid == uid;
     }
@@ -108,7 +113,7 @@ service cloud.firestore {
 
     // Perfil de cada usuario (sus cajeros pueden leerlo para saber si el plan está vigente)
     match /users/{uid} {
-      allow get: if isOwner(uid) || isMember(uid);
+      allow get: if isOwner(uid) || isMember(uid) || isPayBot();
 
       allow create: if isOwner(uid)
         && request.resource.data.email == request.auth.token.email
@@ -121,6 +126,17 @@ service cloud.firestore {
           .hasAny(['email', 'plan', 'planDays', 'planStartedAt', 'redeemedCode'])
         || isValidRedeem(uid)
       );
+
+      // Pago de Premium mensual con tarjeta: el bot solo toca estos campos
+      allow update: if isPayBot()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['plan', 'planDays', 'planStartedAt', 'planPago'])
+        && request.resource.data.plan == 'premium'
+        && request.resource.data.planDays is int
+        && request.resource.data.planDays > 0
+        && request.resource.data.planDays <= 45
+        && request.resource.data.planStartedAt > request.time - duration.value(10, 'm')
+        && request.resource.data.planStartedAt < request.time + duration.value(10, 'm');
 
       // Inventario en la nube: el dueño con PREMIUM/EMPRESARIAL vigente y sus supervisores.
       // Los operarios lo ven todo, pero solo crean y editan productos de su lineal, y nunca borran.

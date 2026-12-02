@@ -1309,6 +1309,10 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
                     </ul>
                     <div class="annual-box"><div><b>📅 Pago anual</b><small>14 meses: pagas 12 y te regalamos 2</small></div><div style="text-align:right"><s id="annualOldPremium"></s><b id="annualPremium"></b><small id="annualMesPremium"></small></div></div>
                     <div class="annual-btns"><a id="waMesPremium" target="_blank" rel="noopener" class="annual-wa">Pedir mensual</a><a id="waAnualPremium" target="_blank" rel="noopener" class="annual-wa">Pedir anual</a></div>
+                    <button type="button" onclick="pagarTarjetaPremium()" style="width: 100%; padding: 11px; font-size: 12.5px; font-weight: 900; border: 0; border-radius: 12px; color: #fff; background: linear-gradient(135deg,#60a5fa,#8b5cf6); margin-bottom: 4px; cursor: pointer;">
+                        💳 Pagar con tarjeta · US$ 11/mes
+                    </button>
+                    <p style="font-size: 10.5px; color: var(--text-low); text-align: center; margin: 0 0 8px;">Desde cualquier país. Se activa solo al pagar y se renueva cada mes. Cancelas cuando quieras.</p>
                     <button type="button" onclick="promptCodeActivation('premium')" class="btn-green-action" style="width: 100%; padding: 10px; font-size: 12px;">
                         <i class="fa-solid fa-crown"></i> Activar con Código de Plan PREMIUM
                     </button>
@@ -3715,6 +3719,7 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
         function usdPlanTable() {
             const t = { sufijo: ' USD / mes' };
             Object.keys(PLAN_COP).forEach(k => { t[k] = { normal: '$' + usdOf(PLAN_COP[k][0]), oferta: '$' + usdOf(PLAN_COP[k][1]) }; });
+            t.premium = { normal: '$22', oferta: '$11' }; // Premium con tarjeta (Dodo): precio fijo en dólares
             return t;
         }
         function renderFxNote(curr) {
@@ -4151,6 +4156,40 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
             } catch (e) {
                 return { success: false, message: "❌ No se pudo activar el código. Revisa tu conexión e intenta de nuevo.\n(" + (e.code || e.message) + ")" };
             }
+        }
+
+        // ===== Premium mensual con tarjeta (Dodo): se activa y se renueva solo =====
+        const DODO_PREMIUM = "https://checkout.dodopayments.com/buy/pdt_0NtCv7lWCRHuvNKfFvu5H?quantity=1";
+        function pagoPendiente() {
+            if (pagoPendiente.v === undefined) {
+                pagoPendiente.v = false;
+                try { pagoPendiente.v = new URLSearchParams(location.search).get('pago') === 'ok'; if (pagoPendiente.v) history.replaceState(null, '', location.pathname); } catch (e) {}
+            }
+            return pagoPendiente.v;
+        }
+        function pagarTarjetaPremium() {
+            if (!currentUser || !currentUser.uid || !auth || !auth.currentUser) { uiAlert("Primero crea tu cuenta o inicia sesión, y luego pagas con tarjeta. Así el plan Premium se activa en tu cuenta."); return; }
+            if (isMiembro()) { uiAlert("Pídele al dueño de la cuenta que active el plan."); return; }
+            window.open(DODO_PREMIUM + "&metadata_app=DL_STOCK&metadata_cuenta=" + encodeURIComponent(currentUser.uid) +
+                "&redirect_url=" + encodeURIComponent(location.origin + location.pathname + "?pago=ok"), "_blank", "noopener");
+        }
+        async function esperarPagoTarjeta() {
+            pagoPendiente.v = false;
+            showToast("⏳ Confirmando tu pago para activar Premium…");
+            for (let i = 0; i < 20; i++) {
+                await new Promise(r => setTimeout(r, i ? 4000 : 1500));
+                if (!auth || !auth.currentUser) continue;
+                try {
+                    currentUser = await loadProfile(auth.currentUser);
+                    saveCurrentUserLocal();
+                    if (currentUser.plan === 'premium' || currentUser.plan === 'empresarial') {
+                        uiAlert("🎉 ¡PREMIUM ACTIVADO!\n\nGracias por tu pago. Tu inventario ya se guarda en la nube" + (currentUser.planExpiresAt ? " (hasta el " + formatDate(currentUser.planExpiresAt) + ")" : "") + ". Se renueva solo cada mes con tu tarjeta.");
+                        initApp();
+                        return;
+                    }
+                } catch (e) {}
+            }
+            uiAlert("💳 Tu pago se está confirmando.\n\nPremium se activará solo en unos minutos. Si no ves el cambio, escríbenos por WhatsApp y te ayudamos.");
         }
 
         async function promptCodeActivation(planType) {
@@ -4973,6 +5012,7 @@ footer.dlf .dlf-copy{font-size:10.5px;letter-spacing:1.2px;text-transform:upperc
 
                 showPlanNotices();
                 setTimeout(ensureTermsAccepted, 600);
+                if (!isMiembro() && pagoPendiente()) setTimeout(esperarPagoTarjeta, 900);
 
                 if (isCloudPlan(currentUser.plan)) {
                     initFirebaseSync();

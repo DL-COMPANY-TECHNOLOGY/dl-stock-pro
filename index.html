@@ -6003,6 +6003,7 @@ body.standalone .dl-only{display:none!important}
             const scope = countSession.scope || '';
             countSession = null;
             saveCountSession();
+            try { localStorage.setItem('dl_arr_conteo_' + companyUid(), '1'); } catch (e) {}
             renderTable();
             const sent = diffs.length ? await saveCountReport(diffs, scope) : true;
             checkExpirationsAndAlert();
@@ -9690,7 +9691,53 @@ ${opts.autoFilter ? `<autoFilter ref="${opts.autoFilter}"/>` : ''}${merges ? `<m
         });
     </script>
 <!-- Asistente automático DL COMPANY: responde al instante los botones de WhatsApp -->
+<!-- ARIA: arranque guiado del dueño (primeros pasos y resumen del día) -->
+<script>
+window.DL_ARRANQUE = function () {
+    if (typeof currentUser === 'undefined' || !currentUser || isMiembro()) return null;
+    const auth = document.getElementById('authScreen');
+    if (auth && auth.offsetParent !== null) return null; // todavía en el inicio de sesión
+    const inv = (typeof inventory !== 'undefined' && Array.isArray(inventory)) ? inventory.filter(Boolean) : [];
+    let contado = false;
+    try { contado = localStorage.getItem('dl_arr_conteo_' + companyUid()) === '1' || loadLocalReports().length > 0; } catch (e) {}
+    const pasos = [
+        { id: 'productos', t: 'Registra tus primeros 5 productos', hecho: inv.length >= 5, irTexto: 'Agregar un producto', ir: navAdd,
+          ayuda: 'Toca el botón *➕* de abajo y escanea el *código de barras* con la cámara, o toma una *foto a la etiqueta*: la app lee el nombre y el precio por ti. Pon las unidades que tienes y guarda.\n\n💡 Si ya tienes tu inventario en Excel, con el plan PRO lo subes todo de una vez desde *Más → Importar*.' +
+            (inv.length ? '\n\nVas con *' + inv.length + '* de 5.' : '') },
+        { id: 'vence', t: 'Ponle fecha de vencimiento a tus productos', hecho: inv.some(it => it.expiry && calculateDaysRemaining(it.expiry) !== null), irTexto: 'Ir a mis productos', ir: function () {},
+          ayuda: 'Toca un producto de tu lista para editarlo y llena la *fecha de vencimiento*. Desde ahí la app te avisa con un semáforo 🟢🟡🔴 antes de que se venza, para que lo vendas a tiempo y no lo botes.' },
+        { id: 'minimo', t: 'Define el stock mínimo de lo que más vendes', hecho: inv.some(it => Number(it.minStock) > 0), irTexto: 'Ir a mis productos', ir: function () {},
+          ayuda: 'Edita un producto y escribe el *stock mínimo*: la cantidad con la que ya debes pedir. Cuando baje de ahí, la app te avisa y lo agrega al *pedido sugerido*, así no te quedas sin mercancía.' },
+        { id: 'conteo', t: 'Haz tu primer conteo físico', hecho: contado, irTexto: 'Empezar el conteo', ir: openCountModal,
+          ayuda: 'Cuenta lo que tienes en la estantería y la app lo compara con el sistema: te muestra *qué sobra, qué falta y cuánta plata es la diferencia*. Puedes contar todo o solo una categoría.' },
+        { id: 'pedido', t: 'Envía tu primer pedido al proveedor', pro: !hasProAccess(), hecho: inv.some(it => it.pedido_proveedor), irTexto: 'Armar el pedido', ir: openOrderModal,
+          ayuda: 'La app arma el pedido con lo que está bajo de stock. Eliges el proveedor (o lo creas con su WhatsApp), ajustas cantidades y lo envías por *WhatsApp* en un toque.' }
+    ];
+    let resumen = null;
+    if (inv.length) {
+        let valor = 0, vencidos = 0, porVencer = 0, bajos = 0, agotados = 0;
+        inv.forEach(it => {
+            const u = Number(it.units) || 0;
+            valor += u * (Number(it.price) || 0);
+            if (u <= 0) agotados++;
+            else if (Number(it.minStock) > 0 && u <= Number(it.minStock)) bajos++;
+            const d = it.expiry ? calculateDaysRemaining(it.expiry) : null;
+            if (d !== null && u > 0) { if (d <= 0) vencidos++; else if (d <= 15) porVencer++; }
+        });
+        const l = ['💰 Valor de tu inventario: *' + money(valor) + '* (' + inv.length + ' productos)'];
+        if (vencidos) l.push('⛔ *' + vencidos + '* vencido(s): sácalos de la venta.');
+        if (porVencer) l.push('⏰ *' + porVencer + '* se vence(n) en los próximos 15 días: véndelos primero.');
+        if (bajos || agotados) l.push('📉 *' + bajos + '* bajo(s) de stock y *' + agotados + '* agotado(s): toca pedirlos.');
+        if (!vencidos && !porVencer && !bajos && !agotados) l.push('✅ Nada vencido ni por agotarse. ¡Todo en orden!');
+        const acciones = [];
+        if (vencidos || porVencer) acciones.push({ t: '⏰ Ver vencimientos', ir: navAlerts });
+        if (bajos || agotados) acciones.push({ t: '🛒 Armar el pedido', ir: openOrderModal });
+        resumen = { texto: l.join('\n'), acciones };
+    }
+    return { titulo: 'Tu inventario listo en 5 pasos', que: 'inventario', pasos, resumen };
+};
+</script>
 <script>window.DL_CHAT_APP='stock';</script>
-<script src="https://dl-company-technology.github.io/chat/dl-chat.js?v=2" async></script>
+<script src="https://dl-company-technology.github.io/chat/dl-chat.js?v=3" async></script>
 </body>
 </html>

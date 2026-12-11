@@ -1274,7 +1274,7 @@ body.standalone .dl-only{display:none!important}
                 </div>
                 <div style="background: rgba(16,185,129,.09); border: 1px solid rgba(16,185,129,.35); border-radius: 14px; padding: 10px 12px; margin: 8px 0; font-size: 11.5px; line-height: 1.45; color: var(--text-mid);">
                     <b style="font-size: 12.5px; display: block; margin-bottom: 2px;">💳 ¿Cómo pagas desde Colombia?</b>
-                    Por <b>Nequi</b> o <b>llave Bre-B</b> (desde cualquier banco). Toca el plan que quieres, nos escribes por WhatsApp, te enviamos los datos de pago y apenas nos mandas el comprobante te enviamos tu <b>código de activación</b> para escribirlo arriba en <b>Activar membresía</b>.
+                    Toca <b>Pagar mensual</b> o <b>Pagar anual</b> en el plan que quieres y paga con <b>Nequi, PSE, Bancolombia o tarjeta</b>: se activa solo, sin WhatsApp y sin códigos.
                 </div>
 
                 <div id="planCardGratis" class="plan-box" style="background: var(--bg-input); border: 1.5px solid var(--border-subtle); border-radius: 18px; padding: 14px;">
@@ -1304,7 +1304,7 @@ body.standalone .dl-only{display:none!important}
                         <li>Exportación e importación de copias JSON.</li>
                     </ul>
                     <div class="annual-box"><div><b>📅 Pago anual</b><small>14 meses: pagas 12 y te regalamos 2</small></div><div style="text-align:right"><s id="annualOldPro"></s><b id="annualPro"></b><small id="annualMesPro"></small></div></div>
-                    <div class="annual-btns"><a id="waMesPro" target="_blank" rel="noopener" class="annual-wa">Pedir mensual</a><a id="waAnualPro" target="_blank" rel="noopener" class="annual-wa">Pedir anual</a></div>
+                    <div class="annual-btns"><button type="button" id="waMesPro" class="annual-wa">Pagar mensual</button><button type="button" id="waAnualPro" class="annual-wa">Pagar anual</button></div>
                     <button type="button" onclick="promptCodeActivation('pro')" class="btn-blue-primary" style="width: 100%; padding: 10px; font-size: 12px;">
                         <i class="fa-solid fa-key"></i> Activar con Código de Plan PRO
                     </button>
@@ -1322,7 +1322,7 @@ body.standalone .dl-only{display:none!important}
                         <li>Soporte técnico prioritario.</li>
                     </ul>
                     <div class="annual-box"><div><b>📅 Pago anual</b><small>14 meses: pagas 12 y te regalamos 2</small></div><div style="text-align:right"><s id="annualOldPremium"></s><b id="annualPremium"></b><small id="annualMesPremium"></small></div></div>
-                    <div class="annual-btns"><a id="waMesPremium" target="_blank" rel="noopener" class="annual-wa">Pedir mensual</a><a id="waAnualPremium" target="_blank" rel="noopener" class="annual-wa">Pedir anual</a></div>
+                    <div class="annual-btns"><button type="button" id="waMesPremium" class="annual-wa">Pagar mensual</button><button type="button" id="waAnualPremium" class="annual-wa">Pagar anual</button></div>
                     <button type="button" onclick="pagarTarjetaPremium()" style="width: 100%; padding: 11px; font-size: 12.5px; font-weight: 900; border: 0; border-radius: 12px; color: #fff; background: linear-gradient(135deg,#60a5fa,#8b5cf6); margin-bottom: 4px; cursor: pointer;">
                         💳 Pagar con tarjeta · US$ 11/mes
                     </button>
@@ -1345,7 +1345,7 @@ body.standalone .dl-only{display:none!important}
                         <li>Tú controlas: borrar productos, valor del inventario, Excel, importar y copias.</li>
                     </ul>
                     <div class="annual-box"><div><b>📅 Pago anual</b><small>14 meses: pagas 12 y te regalamos 2</small></div><div style="text-align:right"><s id="annualOldEmpresarial"></s><b id="annualEmpresarial"></b><small id="annualMesEmpresarial"></small></div></div>
-                    <div class="annual-btns"><a id="waMesEmpresarial" target="_blank" rel="noopener" class="annual-wa">Pedir mensual</a><a id="waAnualEmpresarial" target="_blank" rel="noopener" class="annual-wa">Pedir anual</a></div>
+                    <div class="annual-btns"><button type="button" id="waMesEmpresarial" class="annual-wa">Pagar mensual</button><button type="button" id="waAnualEmpresarial" class="annual-wa">Pagar anual</button></div>
                     <button type="button" onclick="promptCodeActivation('empresarial')" class="btn-green-action" style="width: 100%; padding: 10px; font-size: 12px; background: #a855f7;">
                         <i class="fa-solid fa-building"></i> Activar con Código de Plan EMPRESARIAL
                     </button>
@@ -3763,12 +3763,9 @@ body.standalone .dl-only{display:none!important}
                 set('annual' + P, fmtA(an) + short);
                 set('annualOld' + P, hasDiscount ? fmtA(num(t[k].normal) * 12) + short : '');
                 set('annualMes' + P, (curr === 'USD' ? fmtA(an / 14) : fmtA(Math.round(an / 14 / 100) * 100)) + short + ' al mes');
-                const nom = k.toUpperCase();
-                const wa = txt => 'https://wa.me/573218641539?text=' + encodeURIComponent(txt);
-                const em = currentUser && currentUser.email ? `\nCuenta: ${currentUser.email}` : '';
                 const mA = document.getElementById('waMes' + P), aA = document.getElementById('waAnual' + P);
-                if (mA) mA.href = wa(`Hola DL Company 👋 Vengo de la app DL STOCK PRO. Quiero el plan ${nom} de DL STOCK PRO MENSUAL por ${t[k].oferta}${short} con el descuento de lanzamiento.${em}\n¿Cómo hago el pago para recibir mi código?`);
-                if (aA) aA.href = wa(`Hola DL Company 👋 Vengo de la app DL STOCK PRO. Quiero el plan ${nom} de DL STOCK PRO ANUAL (14 meses) por ${fmtA(an)}${short} con el descuento de lanzamiento.${em}\n¿Cómo hago el pago para recibir mi código?`);
+                if (mA) mA.onclick = () => pagarConWompiStock(k, false);
+                if (aA) aA.onclick = () => pagarConWompiStock(k, true);
             });
             // Marca el plan actual del usuario
             const cur = currentUser ? (currentUser.isMaster ? null : (currentUser.plan || 'gratis')) : null;
@@ -4187,23 +4184,44 @@ body.standalone .dl-only{display:none!important}
             window.open(DODO_PREMIUM + "&metadata_app=DL_STOCK&metadata_cuenta=" + encodeURIComponent(currentUser.uid) +
                 "&redirect_url=" + encodeURIComponent(location.origin + location.pathname + "?pago=ok"), "_blank", "noopener");
         }
+        // ===== Pago en pesos (Wompi): tarjeta, PSE, Nequi o Bancolombia, se activa solo =====
+        const WOMPI_FN = "https://bezuvyjchyyloatnwrad.supabase.co/functions/v1/wompi-pagos";
+        async function pagarConWompiStock(plan, anual) {
+            if (!currentUser || !currentUser.uid || !auth || !auth.currentUser) { uiAlert("Primero crea tu cuenta o inicia sesión, y luego pagas."); return; }
+            if (isMiembro()) { uiAlert("Pídele al dueño de la cuenta que active el plan."); return; }
+            const meses = anual ? 14 : 1;
+            try {
+                const r = await fetch(`${WOMPI_FN}?app=stock&plan=${plan}&meses=${meses}&cuenta=${encodeURIComponent(currentUser.uid)}`);
+                const j = await r.json();
+                if (!j.ok) throw new Error(j.error || "No se pudo generar el pago");
+                const redirect = location.origin + location.pathname + "?pago=ok";
+                const url = "https://checkout.wompi.co/p/?public-key=" + encodeURIComponent(j.public_key)
+                    + "&currency=" + encodeURIComponent(j.currency)
+                    + "&amount-in-cents=" + j.amount_in_cents
+                    + "&reference=" + encodeURIComponent(j.reference)
+                    + "&signature:integrity=" + encodeURIComponent(j.signature)
+                    + "&redirect-url=" + encodeURIComponent(redirect);
+                window.open(url, "_blank", "noopener");
+            } catch (e) { uiAlert("⚠️ No se pudo iniciar el pago. Intenta de nuevo."); }
+        }
         async function esperarPagoTarjeta() {
             pagoPendiente.v = false;
-            showToast("⏳ Confirmando tu pago para activar Premium…");
+            const antes = currentUser ? (currentUser.plan || 'gratis') : 'gratis';
+            showToast("⏳ Confirmando tu pago para activar tu plan…");
             for (let i = 0; i < 20; i++) {
                 await new Promise(r => setTimeout(r, i ? 4000 : 1500));
                 if (!auth || !auth.currentUser) continue;
                 try {
                     currentUser = await loadProfile(auth.currentUser);
                     saveCurrentUserLocal();
-                    if (currentUser.plan === 'premium' || currentUser.plan === 'empresarial') {
-                        uiAlert("🎉 ¡PREMIUM ACTIVADO!\n\nGracias por tu pago. Tu inventario ya se guarda en la nube" + (currentUser.planExpiresAt ? " (hasta el " + formatDate(currentUser.planExpiresAt) + ")" : "") + ". Se renueva solo cada mes con tu tarjeta.");
+                    if (currentUser.plan !== 'gratis' && currentUser.plan !== antes) {
+                        uiAlert(`🎉 ¡Plan ${currentUser.plan.toUpperCase()} activado!\n\nGracias por tu pago. Tu inventario ya se guarda en la nube` + (currentUser.planExpiresAt ? " (hasta el " + formatDate(currentUser.planExpiresAt) + ")" : "") + ".");
                         initApp();
                         return;
                     }
                 } catch (e) {}
             }
-            uiAlert("💳 Tu pago se está confirmando.\n\nPremium se activará solo en unos minutos. Si no ves el cambio, escríbenos por WhatsApp y te ayudamos.");
+            uiAlert("💳 Tu pago se está confirmando.\n\nTu plan se activará solo en unos minutos. Si no ves el cambio, escríbenos por WhatsApp y te ayudamos.");
         }
 
         async function promptCodeActivation(planType) {

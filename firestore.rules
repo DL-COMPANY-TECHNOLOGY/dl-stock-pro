@@ -127,14 +127,14 @@ service cloud.firestore {
         || isValidRedeem(uid)
       );
 
-      // Pago de Premium mensual con tarjeta: el bot solo toca estos campos
+      // Pago con tarjeta (Dodo) o con Wompi (Nequi/PSE/Bancolombia/tarjeta): el bot solo toca estos campos
       allow update: if isPayBot()
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['plan', 'planDays', 'planStartedAt', 'planPago'])
-        && request.resource.data.plan == 'premium'
+        && request.resource.data.plan in ['pro', 'premium', 'empresarial']
         && request.resource.data.planDays is int
         && request.resource.data.planDays > 0
-        && request.resource.data.planDays <= 45
+        && request.resource.data.planDays <= 450
         && request.resource.data.planStartedAt > request.time - duration.value(10, 'm')
         && request.resource.data.planStartedAt < request.time + duration.value(10, 'm');
 

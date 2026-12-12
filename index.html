@@ -892,7 +892,7 @@ body.standalone .dl-only{display:none!important}
 
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 2px;">
                     <label style="display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--text-mid); cursor: pointer;">
-                        <input type="checkbox" id="chkRememberMe" checked style="accent-color: var(--cyan-tech); width: 14px; height: 14px;"> Recordar mis datos
+                        <input type="checkbox" id="chkRememberMe" checked style="accent-color: var(--cyan-tech); width: 14px; height: 14px;"> Recordar mi correo
                     </label>
                     <span id="planBadgeDisplay" class="badge badge-green" style="font-size: 9px;">GRATIS (100 PRODS)</span>
                 </div>
@@ -4875,9 +4875,8 @@ body.standalone .dl-only{display:none!important}
             authFlowInProgress = true;
             setAuthBusy(true);
             try {
-                await auth.setPersistence(remember
-                    ? firebase.auth.Auth.Persistence.LOCAL
-                    : firebase.auth.Auth.Persistence.SESSION);
+                // La sesión siempre queda guardada en el celular: no se pide la contraseña cada vez que se abre la app
+                await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
 
                 let cred;
                 const isRegister = activeAuthTab === 'register';
@@ -5108,6 +5107,25 @@ body.standalone .dl-only{display:none!important}
             initApp();
         }
 
+        // Vuelve a cargar el perfil con la sesión guardada (después de un corte de internet)
+        async function startAuthRetry(fbUser) {
+            if (profileLoadedThisSession && currentUser && currentUser.uid === fbUser.uid) return;
+            try {
+                currentUser = await loadProfile(fbUser);
+                profileLoadedThisSession = true;
+                saveCurrentUserLocal();
+                initApp();
+            } catch (err) {
+                if (err && err.code && String(err.code).startsWith('dl/')) {
+                    currentUser = null;
+                    localStorage.removeItem('canasto_current_user');
+                    try { await auth.signOut(); } catch (e) {}
+                    initApp();
+                    uiAlert(authErrorMessage(err));
+                } else setTimeout(() => { if (auth.currentUser) startAuthRetry(auth.currentUser); }, 20000);
+            }
+        }
+
         // Escucha el estado de la sesión de Firebase (también al abrir la app)
         function startAuthObserver() {
             if (!auth) return;
@@ -5127,6 +5145,14 @@ body.standalone .dl-only{display:none!important}
                 try {
                     currentUser = await loadProfile(fbUser);
                 } catch (err) {
+                    // Sin internet o red lenta: la sesión NO se cierra; se reintenta cuando vuelva la conexión
+                    if (!(err && err.code && String(err.code).startsWith('dl/'))) {
+                        console.log('Perfil sin conexión, se reintenta:', err);
+                        const retry = () => { window.removeEventListener('online', retry); profileLoadedThisSession = false; if (auth.currentUser) startAuthRetry(auth.currentUser); };
+                        window.addEventListener('online', retry);
+                        setTimeout(retry, 15000);
+                        return;
+                    }
                     // Operario desactivado o empresa sin plan: se cierra la sesión
                     currentUser = null;
                     localStorage.removeItem('canasto_current_user');
